@@ -1,0 +1,16 @@
+# Ubicación del código
+- `src/config/seguridad.config.ts`: 3 intentos, 10 minutos de bloqueo, 5 minutos para el código, 3 intentos, 8 horas de sesión.
+- `src/database/database.module.ts`: PostgreSQL y TypeORM; `seed.ts`: cuentas y producto de ejemplo.
+- `src/common/auth.guard.ts` y `seguridad.ts`: JWT, sesión y roles. `limite.guard.ts`: límite de peticiones local por IP (180/min).
+- `src/auth/auth.service.ts`: login, registro, recuperación y logout; `clave.ts`: clasificación y regla mínima de contraseñas.
+- `src/captcha/captcha.service.ts`: modo local y Siteverify Cloudflare.
+- `src/cloudinary/archivos.service.ts`: imágenes locales o Cloudinary, comprobantes privados; tamaño máximo también en controladores.
+- `src/correo/correo.service.ts`: Brevo o consola.
+- `src/productos/`, `categorias/`, `marcas/`, `variantes/`: CRUD y eliminación lógica.
+- `src/inventario/`: movimientos y ajustes; `src/pedidos/lineas.ts`: descuento transaccional por variante y precios en centavos.
+- `src/pedidos/`, `pagos/`, `ventas/`, `envios/`: flujo comercial; rechazo devuelve stock. No hay integración bancaria.
+- `src/configuracion/tarifas.ts`: tarifas iniciales ficticias. Editables en API.
+- `src/notificaciones/`: avisos almacenados, visibles por destinatario; lectura por rol compartida para personal.
+- `src/dashboard/`, `reportes/`, `logs/`: estadísticas, PDF y auditoría.
+- `src/main.ts`: puerto, CORS, Swagger y archivos públicos.
+- `test/api.cjs`: prueba de API contra PostgreSQL local. `test/validacion.test.cjs`: validaciones de lógica tras compilar.

@@ -1,0 +1,18 @@
+import { Usuario } from '../usuarios/usuarios.entity';
+import { Sesion } from '../sesiones/sesiones.entity';
+import { Recuperacion } from '../recuperaciones/recuperaciones.entity';
+import { LogAcceso } from '../logs/logs.entity';
+import { Categoria } from '../categorias/categorias.entity';
+import { Marca } from '../marcas/marcas.entity';
+import { Proveedor } from '../proveedores/proveedores.entity';
+import { Cliente } from '../clientes/clientes.entity';
+import { Producto } from '../productos/productos.entity';
+import { Variante } from '../variantes/variantes.entity';
+import { Movimiento } from '../inventario/inventario.entity';
+import { Pedido } from '../pedidos/pedidos.entity';
+import { Pago } from '../pagos/pagos.entity';
+import { Venta } from '../ventas/ventas.entity';
+import { Notificacion } from '../notificaciones/notificaciones.entity';
+import { Configuracion } from '../configuracion/configuracion.entity';
+import { Captcha } from '../captcha/captcha.entity';
+export const entities = [Usuario, Sesion, Recuperacion, LogAcceso, Categoria, Marca, Proveedor, Cliente, Producto, Variante, Movimiento, Pedido, Pago, Venta, Notificacion, Configuracion, Captcha];

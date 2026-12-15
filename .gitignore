@@ -1,0 +1,36 @@
+# Dependencias
+node_modules/
+
+# Compilación
+dist/
+*.tsbuildinfo
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Archivos privados
+uploads/
+storage/
+
+# Registros
+*.log
+
+# Pruebas
+coverage/
+
+# Editores
+.vscode/
+.idea/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Respaldos de base de datos
+*.dump
+*.backup
+*.bak
