@@ -15,4 +15,5 @@ import { Venta } from '../ventas/ventas.entity';
 import { Notificacion } from '../notificaciones/notificaciones.entity';
 import { Configuracion } from '../configuracion/configuracion.entity';
 import { Captcha } from '../captcha/captcha.entity';
-export const entities = [Usuario, Sesion, Recuperacion, LogAcceso, Categoria, Marca, Proveedor, Cliente, Producto, Variante, Movimiento, Pedido, Pago, Venta, Notificacion, Configuracion, Captcha];
+import { Comprobante } from '../cloudinary/comprobantes.entity';
+export const entities = [Usuario, Sesion, Recuperacion, LogAcceso, Categoria, Marca, Proveedor, Cliente, Producto, Variante, Movimiento, Pedido, Pago, Venta, Notificacion, Configuracion, Captcha, Comprobante];

@@ -1,4 +1,3 @@
-
 import 'reflect-metadata';
 import 'dotenv/config';
 
@@ -12,35 +11,44 @@ import { mkdir } from 'node:fs/promises';
 
 import { AppModule } from './app.module';
 import { DbFilter } from './common/db.filter';
-import { validarEntorno } from './config/entorno';
+import { validarEntorno, dev } from './config/entorno';
 import { DatabaseService } from './database/database.service';
 import { seed } from './database/seed';
 
 async function bootstrap() {
 
-    // Validar variables de entorno
     validarEntorno();
 
-    // Crear aplicación NestJS
     const app = await NestFactory.create<NestExpressApplication>(
         AppModule
     );
 
-    // Manejo global de errores
+    if (!dev) {
+        app.set('trust proxy', 1);
+    }
+
     app.useGlobalFilters(new DbFilter());
 
-    // Prefijo de la API
     app.setGlobalPrefix('api');
 
-    // Configuración CORS
-    app.enableCors({
-        origin: [
+    const origins = dev
+
+        ? [
             process.env.FRONT_URL || 'http://localhost:5173',
             'http://localhost:5173',
             'http://127.0.0.1:5173',
             'http://localhost:5174',
             'http://127.0.0.1:5174'
-        ],
+        ]
+
+        : [
+            new URL(process.env.FRONT_URL!).origin
+        ];
+
+    app.enableCors({
+
+        origin: origins,
+
         methods: [
             'GET',
             'POST',
@@ -49,78 +57,95 @@ async function bootstrap() {
             'DELETE',
             'OPTIONS'
         ],
+
         allowedHeaders: [
             'Content-Type',
             'Authorization',
             'cf-turnstile-response',
             'Accept'
         ],
-        credentials: true
+
+        credentials: false
     });
 
-    // Validaciones globales
     app.useGlobalPipes(
+
         new ValidationPipe({
+
             whitelist: true,
             forbidNonWhitelisted: true,
             transform: true
+
         })
     );
 
-    // Crear carpeta de imágenes
-    await mkdir('uploads/productos', {
-        recursive: true
-    });
+    if (dev && process.env.IMAGE_MODE === 'local') {
 
-    // Publicar imágenes de productos
-    app.useStaticAssets(resolve('uploads/productos'), {
-        prefix: '/uploads/productos/',
-        setHeaders: res => {
-            res.setHeader(
-                'X-Content-Type-Options',
-                'nosniff'
-            );
-        }
-    });
+        await mkdir('uploads/productos', {
+            recursive: true
+        });
 
-    // Configuración de Swagger
-    const config = new DocumentBuilder()
-        .setTitle('El Rincón de la Ropa')
-        .setDescription('API REST del sistema comercial')
-        .setVersion('1.0')
-        .addBearerAuth()
-        .build();
+        app.useStaticAssets(resolve('uploads/productos'), {
 
-    const doc = SwaggerModule.createDocument(app, config);
+            prefix: '/uploads/productos/',
 
-    // Configuración de autorización JWT
-    for (const path of Object.values(doc.paths)) {
-        for (const op of Object.values(path || {})) {
-            if (
-                op &&
-                typeof op === 'object' &&
-                'responses' in op
-            ) {
-                op.security = [{ bearer: [] }];
+            setHeaders: res => {
+
+                res.setHeader(
+                    'X-Content-Type-Options',
+                    'nosniff'
+                );
             }
-        }
+        });
     }
 
-    SwaggerModule.setup('docs', app, doc);
+    if (dev || process.env.SWAGGER_ENABLED === 'true') {
 
-    // Generar datos iniciales
+        const config = new DocumentBuilder()
+
+            .setTitle('El Rincón de la Ropa')
+            .setDescription('API REST del sistema comercial')
+            .setVersion('1.0')
+            .addBearerAuth()
+            .build();
+
+        const doc = SwaggerModule.createDocument(app, config);
+
+        for (const path of Object.values(doc.paths)) {
+
+            for (const op of Object.values(path || {})) {
+
+                if (
+                    op &&
+                    typeof op === 'object' &&
+                    'responses' in op
+                ) {
+                    op.security = [{ bearer: [] }];
+                }
+            }
+        }
+
+        SwaggerModule.setup('docs', app, doc);
+    }
+
     await seed(app.get(DatabaseService));
 
-    // Iniciar servidor
     const port = Number(process.env.PORT || 3001);
 
-    await app.listen(port, '127.0.0.1');
+    const host = dev
+        ? '127.0.0.1'
+        : '0.0.0.0';
 
-    Logger.log(`API: http://127.0.0.1:${port}/api`);
-    Logger.log(`Swagger: http://127.0.0.1:${port}/docs`);
+    await app.listen(port, host);
+
+    Logger.log(`Servidor iniciado en ${host}:${port}`);
+
 }
 
 bootstrap().catch(error => {
+
     Logger.error(error.message);
+
     process.exit(1);
+
 });
