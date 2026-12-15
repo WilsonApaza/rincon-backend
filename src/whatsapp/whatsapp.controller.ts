@@ -42,7 +42,7 @@ export class WhatsappController {
 
     @Post('webhook')
     @HttpCode(200)
-    recibir(
+    async recibir(
         @Req() req: RawBodyRequest<Request>,
         @Res() res: Response
     ) {
@@ -58,7 +58,7 @@ export class WhatsappController {
             return res.sendStatus(401);
         }
 
-        this.whatsapp.processWebhook(req.body);
+        await this.whatsapp.processWebhook(req.body);
 
         return res.sendStatus(200);
     }

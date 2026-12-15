@@ -7,6 +7,8 @@ export class WhatsappService {
 
     private readonly logger = new Logger(WhatsappService.name);
 
+    private processed = new Set<string>();
+
     verifyWebhook(
         mode: unknown,
         token: unknown,
@@ -71,45 +73,129 @@ export class WhatsappService {
         );
     }
 
-    processWebhook(payload: unknown): void {
+    private async sendText(
+        to: string,
+        message: string
+    ): Promise<void> {
+
+        const token = process.env.WHATSAPP_ACCESS_TOKEN;
+        const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+        const version = process.env.WHATSAPP_API_VERSION || 'v27.0';
+
+        if (!token || !phoneId) {
+            this.logger.error('Faltan credenciales de WhatsApp.');
+            return;
+        }
+
+        if (!/^v\d+\.\d+$/.test(version)) {
+            this.logger.error('Versión de Graph API inválida.');
+            return;
+        }
+
+        const recipient = to.replace(/\D/g, '');
+
+        if (!/^\d{8,15}$/.test(recipient)) {
+            this.logger.warn('Número destinatario inválido.');
+            return;
+        }
+
+        try {
+
+            const response = await fetch(
+                `https://graph.facebook.com/${version}/${phoneId}/messages`,
+                {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        messaging_product: 'whatsapp',
+                        recipient_type: 'individual',
+                        to: recipient,
+                        type: 'text',
+                        text: {
+                            preview_url: false,
+                            body: message
+                        }
+                    })
+                }
+            );
+
+            const data: any = await response.json();
+
+            if (!response.ok) {
+                this.logger.error(
+                    `Error enviando WhatsApp: ${JSON.stringify(data.error || data)}`
+                );
+                return;
+            }
+
+            this.logger.log(
+                `Respuesta enviada correctamente. ID: ${data.messages?.[0]?.id || 'sin-id'}`
+            );
+
+        } catch (error) {
+
+            this.logger.error(
+                `Error de conexión con WhatsApp: ${String(error)}`
+            );
+
+        }
+    }
+
+    async processWebhook(payload: unknown): Promise<void> {
 
         if (
             !payload ||
             typeof payload !== 'object' ||
             !Array.isArray((payload as any).entry)
         ) {
-            this.logger.warn('Webhook recibido sin entradas válidas.');
+            this.logger.warn('Webhook sin entradas válidas.');
             return;
         }
 
         for (const entry of (payload as any).entry) {
 
-            if (!Array.isArray(entry?.changes)) continue;
-
-            for (const change of entry.changes) {
+            for (const change of entry?.changes || []) {
 
                 const value = change?.value;
 
-                if (Array.isArray(value?.messages)) {
+                if (!Array.isArray(value?.messages)) continue;
 
-                    for (const message of value.messages) {
+                for (const message of value.messages) {
 
-                        this.logger.log(
-                            `Mensaje recibido: tipo=${String(message.type || 'desconocido')}, id=${String(message.id || 'sin-id')}`
-                        );
+                    const id = message.id;
 
+                    if (
+                        typeof id !== 'string' ||
+                        this.processed.has(id)
+                    ) {
+                        continue;
                     }
-                }
 
-                if (Array.isArray(value?.statuses)) {
+                    this.processed.add(id);
 
-                    for (const status of value.statuses) {
-
-                        this.logger.log(
-                            `Estado de mensaje: ${String(status.status || 'desconocido')}`
-                        );
-
+                    if (this.processed.size > 5000) {
+                        const first = this.processed.values().next().value;
+                        if (first) this.processed.delete(first);
                     }
+
+                    this.logger.log(
+                        `Mensaje recibido: tipo=${message.type}, id=${id}`
+                    );
+
+                    if (
+                        message.type !== 'text' ||
+                        typeof message.from !== 'string'
+                    ) {
+                        continue;
+                    }
+
+                    const reply =
+                        '¡Hola! 👋 Bienvenido a El Rincón de la Ropa. Soy nuestro asistente virtual. ¿En qué puedo ayudarte?';
+
+                    await this.sendText(message.from, reply);
                 }
             }
         }
