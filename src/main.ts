@@ -20,8 +20,11 @@ async function bootstrap() {
     validarEntorno();
 
     const app = await NestFactory.create<NestExpressApplication>(
-        AppModule
-    );
+    AppModule,
+    {
+        rawBody: true
+    }
+);
 
     if (!dev) {
         app.set('trust proxy', 1);
